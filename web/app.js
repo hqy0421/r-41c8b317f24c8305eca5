@@ -273,5 +273,17 @@ query('#field-tools').addEventListener('click',()=>{
   if (!draft) return;
   const selection={ version:snapshot.revision, plan:structuredClone(draft), dirty,
     clock:{date:date.value,minute:minuteValue(time.value)} };
+  // 参考卡接受的候选是灯路源端值：写回主草稿后，移动遮光片或改试灯时刻都会由
+  // 既有引擎按新位置重算，而不是沿用参考卡录卡时的光路。
+  selection.applyCardCandidate=(lampId,lux)=>{
+    const lamp=draft.lamps.find(item=>item.id===lampId);
+    if(!lamp || !Number.isFinite(lux) || lux<0 || lux>10000) return;
+    lamp.lux=lux;
+    dirty=true;
+    selection.dirty=true;
+    selection.plan=structuredClone(draft);
+    renderDraft();
+    enqueue();
+  };
   showFieldTools(query('#field-tools-dialog'),selection);
 });

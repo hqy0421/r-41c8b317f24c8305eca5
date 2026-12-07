@@ -255,3 +255,31 @@ canvas { display: block; width: 100%; touch-action: none; cursor: crosshair; }
   .field-card { padding: 8px; }
   .field-row label { flex-basis: 105px; }
 }
+
+/* 参考卡重估 */
+.card-verdict {
+  margin: 8px 0 12px;
+  padding: 12px 14px;
+  border: 1px solid #d0dbce;
+  border-left-width: 5px;
+  border-radius: 9px;
+  background: #fffdf6;
+}
+.card-verdict h3 { margin: 0 0 6px; color: #355747; font-size: 1.08rem; }
+.card-verdict-message { margin: 4px 0 8px; line-height: 1.55; }
+.card-verdict.is-good { border-left-color: #3f7a52; background: #f1f7ee; }
+.card-verdict.is-warn { border-left-color: #b07a24; background: #fbf4e4; }
+.card-verdict.is-reject { border-left-color: #9a3928; background: #f9ece8; }
+.card-verdict.is-reject h3 { color: #8a2f21; }
+.card-warnings { margin: 6px 0; padding-left: 1.2em; color: #7a5413; line-height: 1.5; }
+.card-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: .76rem;
+  white-space: nowrap;
+}
+.card-tag-ok { background: #ddeed9; color: #2f6238; border: 1px solid #b9d6b2; }
+.card-tag-reject { background: #f3dcd6; color: #8a2f21; border: 1px solid #e0b4aa; }
+.field-overflow .card-verdict { margin: 0; }
+

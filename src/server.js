@@ -17,7 +17,7 @@ const ASSETS = new Map([
   ['/floor.js', ['floor.js', 'text/javascript']],
   ['/edit.js', ['edit.js', 'text/javascript']],
   ['/report.js', ['report.js', 'text/javascript']],
-  ...['field','heat','walk','hanging','duties','power','maintenance','field-controls','field-plots','field-board','field-transfer'].map(name =>
+  ...['field','heat','walk','hanging','duties','power','maintenance','card','field-controls','field-plots','field-board','field-transfer'].map(name =>
     ['/' + name + '.js', [name + '.js', 'text/javascript']])
 ]);
 

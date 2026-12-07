@@ -98,6 +98,58 @@ export function serviceSheet(model) {
   const unseen = model.uncovered.map(row=>[row.id,row.name]);
   return html(model.title,'<p>展期内到限或之前已经到限的设备共 ' + model.needs + ' 路，近期限余 ' + model.soon +
     ' 路。</p><h2>按额定间隔复核</h2>' + table(['灯具','柜位','末次保养','经手','已运行 h','展期点亮 h','预计用量 h',
-    '余量 h','状态','维护事项','凭证'],rows) + '<h2>未登记设备</h2>' + table(['编号','名称'],unseen) +
+    '余量 h','状态','维护事项','凭证'],rows) +
+    '<h2>未登记设备</h2>' + table(['编号','名称'],unseen) +
     '<p class=line>场务确认 ____________________　电工确认 ____________________</p>');
+}
+
+function cardVerdictLine(view) {
+  const current = view.current;
+  if (current.status === 'rejected') {
+    return '<p><strong>明确拒绝折算：</strong>' + esc(current.message) + '</p>';
+  }
+  return '<p>参考卡「' + esc(current.card) + '」对灯路「' + esc(current.lamp.label) +
+    '」的候选值为 <strong>' + esc(current.candidateDisplay ?? fix(current.candidateLux)) + ' lx</strong>' +
+    '（满亮源端照度）；信任判定：' + (current.trust === 'good' ? '可信' : '存疑') + '。</p>' +
+    '<p>折算口径：实测 ' + fix(current.measuredLux) + ' lx ÷（距离因子 ' + fix(current.distanceFactor, 4) +
+    ' × 光路透射 ' + fix(current.transmission, 4) + ' × 亮度档 ' + fix(current.recordedGearUsed, 2) + '）。</p>' +
+    (current.warnings.length ? '<ul>' + current.warnings.map(warning => '<li>' + esc(warning.message) + '</li>').join('') + '</ul>' : '');
+}
+
+export function cardSheet(view) {
+  const current = view.current;
+  const pathRows = (current.path?.screens ?? []).map(item => [item.label, item.id, item.t == null ? '—' : fix(item.t, 3), fix(item.transmission, 3)]);
+  const recordRows = view.records.map(record => [
+    record.recordedAt ? String(record.recordedAt).replace('T', ' ').slice(0, 16) : '—',
+    record.card ?? '—', record.lampLabel ?? record.lampId ?? '—',
+    (record.date ?? '—') + ' ' + (record.minute != null ? clock(record.minute) : ''),
+    record.level == null ? '—' : Math.round(record.level * 100) + '%',
+    record.x == null ? '—' : fix(record.x) + ',' + fix(record.y),
+    record.measuredLux == null ? '—' : fix(record.measuredLux),
+    record.status === 'rejected' ? '拒绝：' + (record.reason === 'lamp-off' ? '该路不亮' : '完全挡住')
+      : fix(record.candidateLux),
+    record.accepted ? '已接受' : record.status === 'candidate' ? '待接受' : '已拒绝',
+  ]);
+  const forecastRows = (view.forecasts ?? []).map(row => [
+    row.card ?? '—', row.lampLabel ?? row.lampId, row.clock.date + ' ' + row.clock.time,
+    row.level == null ? '未排灯' : Math.round(row.level * 100) + '%',
+    row.path ? fix(row.path.transmission, 4) : '—', fix(row.expectedLux),
+    row.status === 'forecast' ? (row.pathChanged ? row.changes.join('；') || '位置已变' : '与台账路径一致')
+      : row.message,
+  ]);
+  return html(view.title, cardVerdictLine(view) +
+    '<h2>本次记录条件与光路</h2>' +
+    table(['参考卡','灯路','日期','时刻','亮度档','卡坐标 m','实测 lx'], [[
+      current.card, current.lamp.label, current.clock.date, current.clock.time,
+      current.recordedLevel == null ? '随排灯' : Math.round(current.recordedLevel * 100) + '%',
+      fix(current.point.x) + ',' + fix(current.point.y), fix(current.measuredLux),
+    ]]) +
+    '<h2>光路穿越的遮光片（按灯→卡顺序）</h2>' +
+    (pathRows.length ? table(['遮光片','编号','横穿参数 t','透射率'], pathRows)
+      : '<p>光路无遮光片横穿（直通）。</p>') +
+    '<h2>参考卡台账（哪张卡、什么条件折得）</h2>' +
+    table(['记录时间','参考卡','灯路','日期时刻','亮度档','卡坐标','实测 lx','候选/拒绝','接受状态'], recordRows) +
+    (forecastRows.length ? '<h2>接受后按当前位置与复算时刻重算</h2>' +
+      table(['参考卡','灯路','复算时刻','新档位','新透射','预期卡面 lx','光路变化/状态'], forecastRows) : '') +
+    '<p class=line>折得人 ____________________　复核 ____________________　日期 ____________________</p>');
 }

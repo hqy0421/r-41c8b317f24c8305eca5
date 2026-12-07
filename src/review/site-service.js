@@ -4,10 +4,11 @@ import { hangingPlan, seedHanging } from '../plan/hanging.js';
 import { serviceDefaults, serviceReport } from '../calendar/maintenance.js';
 import { dutiesCalendar, reportShifts, rosterDefaults } from '../calendar/duties.js';
 import { energyForecast, powerCircuits, ratedInputs } from '../dose/power.js';
-import { hangingSheet, powerSheet, rosterSheet, serviceSheet, walkSheet } from './site-paper.js';
+import { hangingSheet, powerSheet, rosterSheet, serviceSheet, walkSheet, cardSheet } from './site-paper.js';
 import { handoffOverview, overviewCsv } from './field-handoff.js';
 import { normalizePlan } from '../plan/plan.js';
 import { RevisionConflict } from '../store/project-store.js';
+import { cardDefaults, evaluateCardDesk } from '../optics/reference-card.js';
 
 const tools = {
   walk:{ seed:defaultWalk,compute:walkRoute,print:walkSheet },
@@ -15,7 +16,10 @@ const tools = {
   duties:{ seed:rosterDefaults,compute:reportShifts,print:rosterSheet },
   power:{ seed:ratedInputs,compute:energyForecast,print:powerSheet },
   maintenance:{ seed:serviceDefaults,compute:serviceReport,print:serviceSheet },
+  card:{ seed:cardDefaults,compute:evaluateCardDesk,print:cardSheet },
 };
+
+const CARD_ALIASES = new Map([['card','card'],['reference','card'],['reference-card','card'],['refcard','card']]);
 
 function bytes(response, status, body, mime, name) {
   const payload = Buffer.from(body);
@@ -33,9 +37,18 @@ export async function fieldWork(projects,docs,request,response,path,json,payload
     else json(response,200,data);
     return true;
   }
-  const match = /^\/api\/field\/(walk|hanging|duties|power|maintenance|heat|point)(?:\/(print|calendar|circuits))?$/.exec(path);
+  const recordsMatch = /^\/api\/field\/(?:card|reference-card|reference|refcard)\/records$/.exec(path);
+  if (request.method === 'GET' && recordsMatch) {
+    const project = projects.snapshot();
+    const document = docs.read('card');
+    json(response,200,{ revision:project.revision, version:document?.version??0,
+      planRevision:document?.planRevision??project.revision, records:document?.data?.records??[] });
+    return true;
+  }
+  const match = /^\/api\/field\/(walk|hanging|duties|power|maintenance|card|reference-card|reference|refcard|heat|point)(?:\/(print|calendar|circuits|recompute))?$/.exec(path);
   if (!match) return false;
-  const category = match[1], action = match[2];
+  const category = CARD_ALIASES.get(match[1]) ?? match[1];
+  const action = match[2];
   const tool = tools[category];
   if (!action && request.method === 'GET' && tool) {
     const project=projects.snapshot();
@@ -59,6 +72,10 @@ export async function fieldWork(projects,docs,request,response,path,json,payload
   const view = tool.compute(plan,source.data);
   if (action === 'circuits' && category === 'power') {
     json(response,200,{ revision:current.revision,view:powerCircuits(view,source.circuit) });
+    return true;
+  }
+  if (action === 'recompute') {
+    json(response,200,{ revision:current.revision, view });
     return true;
   }
   if (action === 'print') {

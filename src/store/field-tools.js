@@ -7,7 +7,7 @@ function validState(values) {
   if (!values || typeof values !== 'object' || Array.isArray(values)) throw new RangeError('现场工单档案无效。');
   const result = new Map();
   for (const [name,row] of Object.entries(values)) {
-    if (!['walk','hanging','duties','power','maintenance'].includes(name) || !row ||
+    if (!['walk','hanging','duties','power','maintenance','card'].includes(name) || !row ||
         !Number.isSafeInteger(row.version) || row.version < 1 ||
         !Number.isSafeInteger(row.planRevision) || row.planRevision < 0 || typeof row.data !== 'object') {
       throw new RangeError('现场工单记录缺少有效的计划版本及内容。');

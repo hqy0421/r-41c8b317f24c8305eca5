@@ -1,7 +1,7 @@
 import { evaluateDose } from '../dose/exposure.js';
 import { AMBIENT, programDates } from '../calendar/week.js';
 
-const captions={walk:'巡场净距',hanging:'展品挂装',duties:'场务值守',power:'用电估算',maintenance:'灯具保养'};
+const captions={walk:'巡场净距',hanging:'展品挂装',duties:'场务值守',power:'用电估算',maintenance:'灯具保养',card:'参考卡重估'};
 
 function origins(plan,dose) {
   const totals=new Map([[AMBIENT,{id:AMBIENT,name:'环境光',dose:0,works:0}],
@@ -24,7 +24,8 @@ export function handoffOverview(project,docs,tools) {
     try {
       const checked=tools[category].compute(project.plan,item.data);
       const findings=category==='walk'?checked.blocked:category==='hanging'?checked.risk:
-        category==='duties'?checked.overlaps.length:category==='maintenance'?checked.needs:null;
+        category==='duties'?checked.overlaps.length:category==='maintenance'?checked.needs:
+        category==='card'?(checked.stats?.attention??0):null;
       return {...row,status:findings?'已有待处理项':'已核算',findings};
     } catch(error) {
       if(!(error instanceof RangeError))throw error;

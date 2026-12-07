@@ -40,6 +40,7 @@ export function lightPath(lamp, work, screens) {
   return {
     rawLux: lamp.lux * (1 - distance / lamp.reach),
     transmission,
-    screens: crossings.map(item => item.id)
+    screens: crossings.map(item => item.id),
+    crossings: crossings.map(item => ({ id: item.id, t: item.t, transmission: item.transmission }))
   };
 }

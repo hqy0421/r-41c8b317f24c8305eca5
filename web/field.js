@@ -7,6 +7,7 @@ import { hangingDesk } from './hanging.js';
 import { rosterDesk } from './duties.js';
 import { maintenanceDesk } from './maintenance.js';
 import { powerDesk } from './power.js';
+import { cardDesk } from './card.js';
 
 const panels = {
   heat:['照度平面',heatRoom],
@@ -16,8 +17,9 @@ const panels = {
   duties:['值守安排',rosterDesk],
   power:['用电估算',powerDesk],
   maintenance:['灯具保养',maintenanceDesk],
+  card:['参考卡重估',cardDesk],
 };
-const names = {walk:'巡场净距',hanging:'挂装',duties:'值守',power:'用电',maintenance:'灯具保养'};
+const names = {walk:'巡场净距',hanging:'挂装',duties:'值守',power:'用电',maintenance:'灯具保养',card:'参考卡'};
 
 export function showFieldTools(dialog,selection) {
   const top=el('header');
@@ -103,10 +105,18 @@ export function showFieldTools(dialog,selection) {
         file(received,'lightdose-'+panel+'.html');
         banner(messages,'可打印的现场用单已生成。');
       }));
-      const save=button('保存'+names[panel]+'工单',()=>run('save',async data=>{
-        const result=await call(base,'PUT',{revision:selection.version,version:response.version,data});
-        if(!alive())return;
+      let workOrderVersion=response.version??0;
+      const persistWorkOrder=async()=>{
+        const result=await call(base,'PUT',{revision:selection.version,version:workOrderVersion,data:registration.get()});
+        workOrderVersion=result.version;
         response.version=result.version;
+        return result;
+      };
+      // 参考卡页在「记入台账/接受/撤销/删除」后可直接持久化推导记录，保证以后查得到。
+      context.persistWorkOrder=()=>persistWorkOrder();
+      const save=button('保存'+names[panel]+'工单',()=>run('save',async()=>{
+        const result=await persistWorkOrder();
+        if(!alive())return;
         banner(messages,'现场工单已独立保存为第 '+result.version+' 版。');
       }));
       save.dataset.save='true';
